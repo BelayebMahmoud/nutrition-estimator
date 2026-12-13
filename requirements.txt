@@ -1,0 +1,25 @@
+# Pinned to the versions verified locally (Python 3.12, CPU) so Colab installs the same stack.
+# On Colab the preinstalled CUDA builds of torch/torchvision are fine if versions match.
+
+# Deep learning
+torch==2.15.0
+torchvision==0.29.2
+
+# Data and metrics
+numpy==2.5.5
+pandas==3.1.2
+scikit-learn==1.10.0
+matplotlib==3.11.2
+seaborn==0.13.2
+PyYAML==6.0.4
+
+# Images and portion heuristic (headless: no GUI needed, smaller install)
+opencv-python-headless==5.1.0.95
+pillow==13.0.0
+
+# Demo
+streamlit==1.68.0
+
+# Quality
+pytest==9.2.0
+ruff==0.17.7

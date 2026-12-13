@@ -1,0 +1,16 @@
+# Tool configuration only. The project is run as modules (python -m src.train),
+# so no packaging metadata is needed.
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+# E/F: pycodestyle + pyflakes basics, I: import sorting, B: common bug patterns,
+# UP: modern syntax for py312.
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

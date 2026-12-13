@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# Data: raw images are downloaded by script, never committed
+data/raw/
+data/processed/
+
+# Weights: too large for Git, copied back from Colab
+models/*.pt
+models/*.pth
+
+# Training logs (TensorBoard)
+runs/
+
+# Secrets
+.env
+kaggle.json
+*.key
+
+# Local Claude Code overrides (personal, not shared)
+.claude/settings.local.json
+
+# OS
+.DS_Store
+Thumbs.db

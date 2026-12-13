@@ -1,0 +1,44 @@
+# Single source of truth for every tunable value (see CLAUDE.md: no magic numbers in code).
+# Phase 1 fills in the class list; Phase 2 uses the training block.
+
+seed: 42
+
+data:
+  root: data/raw              # Food-101 download location (git-ignored)
+  processed: data/processed   # subset + split lists (git-ignored)
+  nutrition_table: data/nutrition_table.csv
+  classes: []                 # 20-25 Food-101 class names, chosen in Phase 1
+  images_per_class: 250       # train images per class in the subset
+  val_fraction: 0.15
+  test_fraction: 0.15
+
+model:
+  name: efficientnet_b0
+  pretrained: true            # ImageNet weights: transfer learning only
+  trainable_blocks: 1         # unfreeze only the last feature block + head
+
+train:
+  image_size: 224
+  batch_size: 32
+  epochs: 8                   # plan range 5-10
+  lr_head: 1.0e-3
+  lr_last_block: 1.0e-4
+  num_workers: 2
+
+smoke:                        # tiny CPU run to prove the pipeline works end to end
+  num_classes: 2
+  images_per_class: 20
+  epochs: 1
+
+inference:
+  confidence_threshold: 0.5   # below this the app says "not sure" (tuned in Phase 3)
+  portion_factors:
+    small: 0.7
+    medium: 1.0
+    large: 1.5
+
+paths:
+  models: models
+  best_weights: models/best.pt
+  reports: reports
+  metrics: reports/metrics.json

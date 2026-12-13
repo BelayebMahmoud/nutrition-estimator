@@ -15,8 +15,8 @@ data/raw/
 data/processed/
 
 # Weights: too large for Git, copied back from Colab
-models/*.pt
-models/*.pth
+*.pt
+*.pth
 
 # Training logs (TensorBoard)
 runs/

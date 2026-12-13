@@ -5,17 +5,75 @@ seed: 42
 
 data:
   root: data/raw              # Food-101 download location (git-ignored)
-  processed: data/processed   # subset + split lists (git-ignored)
+  splits_file: data/splits.json  # committed: exact image ids per split, for reproducibility
+  duplicates_file: data/duplicates.json  # committed: byte-identical Food-101 images excluded
   nutrition_table: data/nutrition_table.csv
-  classes: []                 # 20-25 Food-101 class names, chosen in Phase 1
-  images_per_class: 250       # train images per class in the subset
-  val_fraction: 0.15
-  test_fraction: 0.15
+  # 22 visually distinct, delivery-relevant Food-101 classes (approved 2026-12-13).
+  # Look-alike pairs (lasagna/bolognese, gyoza/dumplings, pho/ramen...) were left out on purpose.
+  classes:
+    - pizza
+    - hamburger
+    - hot_dog
+    - tacos
+    - sushi
+    - ramen
+    - fried_rice
+    - dumplings
+    - chicken_curry
+    - spaghetti_bolognese
+    - grilled_salmon
+    - chicken_wings
+    - omelette
+    - pancakes
+    - waffles
+    - french_fries
+    - caesar_salad
+    - hummus
+    - guacamole
+    - falafel
+    - donuts
+    - ice_cream
+  # Train and val both come from Food-101's official TRAIN split (disjoint samples);
+  # test comes from the official TEST split, so test images can never leak into training.
+  train_per_class: 250
+  val_per_class: 50
+  test_per_class: 100
+
+nutrition:
+  # USDA FoodData Central, FNDDS survey foods release 2024-10-31 (fdc.nal.usda.gov).
+  fndds_dir: data/raw/usda/FoodData_Central_survey_food_csv_2024-10-31
+  fndds_release: FNDDS 2024-10-31
+  # Food-101 class -> FDC ID of the closest generic FNDDS food (chosen by hand, see report).
+  fdc_ids:
+    pizza: 2708616                # Pizza, cheese, from restaurant or fast food, medium crust
+    hamburger: 2706929            # Hamburger, from fast food, 1 medium patty
+    hot_dog: 2707056              # Hot dog sandwich, NFS, on white bun
+    tacos: 2708514                # Taco, NFS
+    sushi: 2708959                # Sushi, NFS
+    ramen: 2709153                # Ramen bowl, NFS
+    fried_rice: 2708952           # Rice, fried, NFS
+    dumplings: 2708708            # Wonton, dumpling or pot sticker, steamed
+    chicken_curry: 2706437        # Chicken curry
+    spaghetti_bolognese: 2708837  # Pasta with tomato-based sauce and meat, restaurant
+    grilled_salmon: 2706287       # Fish, salmon, grilled
+    chicken_wings: 2706059        # Chicken wing, baked or broiled, from fast food / restaurant
+    omelette: 2707206             # Egg omelet or scrambled egg, from fast food / restaurant
+    pancakes: 2708304             # Pancakes, plain
+    waffles: 2708325              # Waffle, plain
+    french_fries: 2709456         # Potato, french fries, NFS
+    caesar_salad: 2709591         # Caesar salad, with romaine, no dressing
+    hummus: 2707402               # Hummus, plain
+    guacamole: 2709307            # Guacamole, NFS
+    falafel: 2707408              # Falafel
+    donuts: 2708062               # Doughnut, NFS
+    ice_cream: 2705629            # Ice cream, NFS
 
 model:
   name: efficientnet_b0
   pretrained: true            # ImageNet weights: transfer learning only
-  trainable_blocks: 1         # unfreeze only the last feature block + head
+  # torchvision's features[-1] is only the final 1x1 conv; 2 also unfreezes the last MBConv
+  # stage (features[7]), which is the "last block" the plan fine-tunes. Earlier stages stay frozen.
+  trainable_blocks: 2
 
 train:
   image_size: 224
@@ -23,7 +81,12 @@ train:
   epochs: 8                   # plan range 5-10
   lr_head: 1.0e-3
   lr_last_block: 1.0e-4
-  num_workers: 2
+  weight_decay: 1.0e-4
+  label_smoothing: 0.1        # softens over-confident predictions on look-alike dishes
+  num_workers: 4
+  # ImageNet statistics: the pretrained backbone expects inputs normalized this way.
+  mean: [0.485, 0.456, 0.406]
+  std: [0.229, 0.224, 0.225]
 
 smoke:                        # tiny CPU run to prove the pipeline works end to end
   num_classes: 2
@@ -31,14 +94,25 @@ smoke:                        # tiny CPU run to prove the pipeline works end to 
   epochs: 1
 
 inference:
-  confidence_threshold: 0.5   # below this the app says "not sure" (tuned in Phase 3)
-  portion_factors:
+  confidence_threshold: 0.5   # below this the app says "not sure"
+  top_k: 3
+
+portion:
+  factors:
     small: 0.7
     medium: 1.0
     large: 1.5
+  # GrabCut foreground share of the image: below small_max -> small, above large_min -> large.
+  small_max: 0.30
+  large_min: 0.55
+  grabcut_iters: 5
+  grabcut_margin: 0.05        # initial rectangle inset from the image border (fraction)
+  work_size: 256              # resize longest side before GrabCut: speed over precision
 
 paths:
   models: models
   best_weights: models/best.pt
   reports: reports
   metrics: reports/metrics.json
+  history: reports/history.json
+  smoke_reports: reports/smoke   # smoke runs never overwrite real results

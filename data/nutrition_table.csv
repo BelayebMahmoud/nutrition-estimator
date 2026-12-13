@@ -1,0 +1,23 @@
+class,kcal_per_100g,protein_g,carbs_g,fat_g,avg_portion_g,source
+pizza,266.0,11.39,33.33,9.69,238.0,"USDA FDC 2708616: Pizza, cheese, from restaurant or fast food, medium crust (FNDDS 2024-10-31)"
+hamburger,288.0,17.51,20.68,14.38,145.0,"USDA FDC 2706929: Hamburger, from fast food, 1 medium patty (FNDDS 2024-10-31)"
+hot_dog,296.0,10.85,23.73,17.37,102.0,"USDA FDC 2707056: Hot dog sandwich, NFS, on white bun (FNDDS 2024-10-31)"
+tacos,246.0,15.31,15.62,13.56,105.0,"USDA FDC 2708514: Taco, NFS (FNDDS 2024-10-31)"
+sushi,94.0,2.92,18.39,0.67,180.0,"USDA FDC 2708959: Sushi, NFS (FNDDS 2024-10-31)"
+ramen,127.0,7.13,13.95,4.57,245.0,"USDA FDC 2709153: Ramen bowl, NFS (FNDDS 2024-10-31)"
+fried_rice,174.0,3.84,32.5,3.19,198.0,"USDA FDC 2708952: Rice, fried, NFS (FNDDS 2024-10-31)"
+dumplings,113.0,6.9,11.07,4.6,75.0,"USDA FDC 2708708: Wonton, dumpling or pot sticker, steamed (FNDDS 2024-10-31)"
+chicken_curry,107.0,6.48,6.54,6.48,240.0,USDA FDC 2706437: Chicken curry (FNDDS 2024-10-31)
+spaghetti_bolognese,178.0,5.43,17.74,9.25,250.0,"USDA FDC 2708837: Pasta with tomato-based sauce and meat, restaurant (FNDDS 2024-10-31)"
+grilled_salmon,259.0,25.92,0.0,16.48,140.0,"USDA FDC 2706287: Fish, salmon, grilled (FNDDS 2024-10-31)"
+chicken_wings,264.0,23.08,0.0,18.35,70.0,"USDA FDC 2706059: Chicken wing, baked or broiled, from fast food / restaurant (FNDDS 2024-10-31)"
+omelette,192.0,11.56,0.9,15.81,110.0,"USDA FDC 2707206: Egg omelet or scrambled egg, from fast food / restaurant (FNDDS 2024-10-31)"
+pancakes,282.0,7.41,35.32,12.07,100.0,"USDA FDC 2708304: Pancakes, plain (FNDDS 2024-10-31)"
+waffles,373.0,8.7,41.5,18.82,75.0,"USDA FDC 2708325: Waffle, plain (FNDDS 2024-10-31)"
+french_fries,225.0,2.5,23.23,14.07,110.0,"USDA FDC 2709456: Potato, french fries, NFS (FNDDS 2024-10-31)"
+caesar_salad,77.0,4.0,7.49,3.41,79.0,"USDA FDC 2709591: Caesar salad, with romaine, no dressing (FNDDS 2024-10-31)"
+hummus,243.0,7.35,14.9,17.1,60.0,"USDA FDC 2707402: Hummus, plain (FNDDS 2024-10-31)"
+guacamole,155.0,1.95,8.45,14.18,60.0,"USDA FDC 2709307: Guacamole, NFS (FNDDS 2024-10-31)"
+falafel,514.0,8.28,28.96,41.19,28.0,USDA FDC 2707408: Falafel (FNDDS 2024-10-31)
+donuts,426.0,5.52,49.52,22.86,75.0,"USDA FDC 2708062: Doughnut, NFS (FNDDS 2024-10-31)"
+ice_cream,221.0,3.57,26.36,11.3,135.0,"USDA FDC 2705629: Ice cream, NFS (FNDDS 2024-10-31)"

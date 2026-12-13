@@ -31,7 +31,9 @@ class Estimator:
         )
         self.model.load_state_dict(ckpt["state_dict"])
         self.model.eval()
-        self.transform = build_transform(ckpt["image_size"], ckpt["mean"], ckpt["std"], train=False)
+        self.transform = build_transform(
+            ckpt["image_size"], ckpt["mean"], ckpt["std"], False, cfg["train"]["augment"]
+        )
         self.table = load_table(cfg["data"]["nutrition_table"])
 
     @torch.no_grad()
@@ -51,14 +53,12 @@ class Estimator:
         top = self.classify(image)
         best = top[0]
         sure = best["confidence"] >= self.cfg["inference"]["confidence_threshold"]
-        portion = estimate_portion(image, self.cfg["portion"])
-        if portion_override:
-            portion = {
-                **portion,
-                "size": portion_override,
-                "factor": self.cfg["portion"]["factors"][portion_override],
-            }
-        portion["source"] = "manual" if portion_override else "grabcut"
+        if portion_override:  # the user knows better than the heuristic: skip GrabCut entirely
+            factors = self.cfg["portion"]["factors"]
+            portion = {"size": portion_override, "factor": factors[portion_override]}
+            portion["source"] = "manual"
+        else:
+            portion = {**estimate_portion(image, self.cfg["portion"]), "source": "grabcut"}
         result: dict[str, Any] = {
             "dish": best["dish"] if sure else None,
             "confidence": best["confidence"],
@@ -78,14 +78,18 @@ class Estimator:
         if dish not in self.table.index:
             return {"error": f"No nutrition row for '{dish}' in the table"}
         row = self.table.loc[dish]
-        return {**scaled_nutrition(row, factor), "source": row["source"]}
+        return {
+            **scaled_nutrition(row, factor),
+            "base_portion_g": round(float(row["avg_portion_g"])),
+            "source": row["source"],
+        }
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Estimate dish and nutrition for one photo.")
     parser.add_argument("image")
     parser.add_argument("--config", default="config.yaml")
-    parser.add_argument("--portion", choices=["small", "medium", "large"])
+    parser.add_argument("--portion", help="small | medium | large (keys of portion.factors)")
     args = parser.parse_args()
     estimator = Estimator(load_config(args.config))
     print(json.dumps(estimator.estimate(Image.open(args.image), args.portion), indent=2))

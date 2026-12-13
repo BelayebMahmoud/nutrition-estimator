@@ -84,6 +84,10 @@ train:
   weight_decay: 1.0e-4
   label_smoothing: 0.1        # softens over-confident predictions on look-alike dishes
   num_workers: 4
+  augment:                    # train-only augmentation; eval uses resize + center crop
+    crop_scale_min: 0.6       # RandomResizedCrop keeps 60-100% of the image area
+    color_jitter: 0.2         # brightness/contrast/saturation: restaurant lighting varies
+    eval_resize_ratio: 1.14   # resize to 256 then center-crop 224 (standard ImageNet eval)
   # ImageNet statistics: the pretrained backbone expects inputs normalized this way.
   mean: [0.485, 0.456, 0.406]
   std: [0.229, 0.224, 0.225]
@@ -92,6 +96,7 @@ smoke:                        # tiny CPU run to prove the pipeline works end to 
   num_classes: 2
   images_per_class: 20
   epochs: 1
+  num_workers: 0
 
 inference:
   confidence_threshold: 0.5   # below this the app says "not sure"
@@ -112,7 +117,5 @@ portion:
 paths:
   models: models
   best_weights: models/best.pt
-  reports: reports
-  metrics: reports/metrics.json
-  history: reports/history.json
+  reports: reports               # metrics.json, history.json and figures are written here
   smoke_reports: reports/smoke   # smoke runs never overwrite real results

@@ -1,0 +1,10 @@
+device=cpu classes=22 sizes={'train': 5500, 'val': 1100, 'test': 2200}
+epoch 1/8 train_loss=1.768 train_acc=0.654 val_loss=1.266 val_acc=0.794 (9.4 min)
+epoch 2/8 train_loss=1.207 train_acc=0.811 val_loss=1.167 val_acc=0.829 (16.9 min)
+epoch 3/8 train_loss=1.088 train_acc=0.862 val_loss=1.135 val_acc=0.835 (24.3 min)
+epoch 4/8 train_loss=1.013 train_acc=0.889 val_loss=1.126 val_acc=0.844 (31.7 min)
+epoch 5/8 train_loss=0.962 train_acc=0.908 val_loss=1.121 val_acc=0.848 (39.2 min)
+epoch 6/8 train_loss=0.922 train_acc=0.930 val_loss=1.112 val_acc=0.846 (44.8 min)
+epoch 7/8 train_loss=0.907 train_acc=0.937 val_loss=1.107 val_acc=0.851 (52.3 min)
+epoch 8/8 train_loss=0.894 train_acc=0.943 val_loss=1.107 val_acc=0.845 (59.6 min)
+test top1=0.889 top3=0.968 -> C:\Users\Mahmoud\Documents\deep learning\nutrition-estimator\reports

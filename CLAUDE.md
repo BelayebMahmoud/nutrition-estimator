@@ -6,7 +6,7 @@ Student engineering project. Hard cap: 20h total. Prefer simple and explainable 
 
 ## Stack
 Python 3.12 in .venv, PyTorch + torchvision (EfficientNet-B0), pandas, scikit-learn, OpenCV, Streamlit.
-This machine has NO GPU. Full training fits on its CPU (~40 min); Colab is the optional GPU route.
+This machine has NO GPU. Full training fits on its CPU (~1 h); Colab is the optional GPU route.
 Local OS is native Windows (PowerShell). Avoid bash-only syntax in documented commands.
 
 ## Commands
@@ -17,7 +17,7 @@ Local OS is native Windows (PowerShell). Avoid bash-only syntax in documented co
 - Data: `python -m src.download --list`, `python -m src.subset`, `python -m src.download --images` (22-class subset from the Hugging Face Food-101 mirror, ~0.5 GB)
 - Nutrition table: `python -m src.nutrition` (needs the USDA FNDDS CSV in data/raw/usda)
 - Smoke train (CPU, 2 classes, 20 imgs each, 1 epoch): `python -m src.train --config config.yaml --smoke`
-- Train: `python -m src.train --config config.yaml` (local CPU ~5 min/epoch, or Colab via notebooks/train_colab.ipynb)
+- Train: `python -m src.train --config config.yaml` (local CPU ~7.5 min/epoch, or Colab via notebooks/train_colab.ipynb)
 - Predict one photo: `python -m src.predict photo.jpg`
 - Demo: `streamlit run app.py`
 

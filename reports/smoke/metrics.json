@@ -1,17 +1,17 @@
 {
-  "top1": 0.8500000238418579,
+  "top1": 0.9750000238418579,
   "top3": 1.0,
   "num_test_images": 40,
   "num_classes": 2,
   "per_class_recall": {
     "pizza": 1.0,
-    "hamburger": 0.7
+    "hamburger": 0.95
   },
   "most_confused_pairs": [
     {
       "true": "hamburger",
       "predicted": "pizza",
-      "count": 6
+      "count": 1
     }
   ],
   "confusion_matrix": [
@@ -20,8 +20,8 @@
       0
     ],
     [
-      6,
-      14
+      1,
+      19
     ]
   ],
   "classes": [
@@ -29,10 +29,10 @@
     "hamburger"
   ],
   "best_epoch": 1,
-  "best_val_acc": 0.8,
+  "best_val_acc": 0.975,
   "epochs": 1,
   "device": "cpu",
-  "train_minutes": 0.7,
+  "train_minutes": 0.2,
   "smoke": true,
-  "config_hash": "5de0814c5376"
+  "config_hash": "dd81ee4d26a6"
 }

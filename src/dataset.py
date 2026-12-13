@@ -12,23 +12,34 @@ from torchvision import transforms
 from src.config import resolve, seed_worker
 from src.subset import FOOD101_DIR
 
+DEFAULT_AUGMENT = {"crop_scale_min": 0.6, "color_jitter": 0.2, "eval_resize_ratio": 1.14}
 
-def build_transform(image_size: int, mean: list[float], std: list[float], train: bool):
+
+def build_transform(
+    image_size: int,
+    mean: list[float],
+    std: list[float],
+    train: bool,
+    augment: dict | None = None,
+):
     """Augment only for training; val/test get a deterministic resize + center crop."""
+    a = {**DEFAULT_AUGMENT, **(augment or {})}
     normalize = [transforms.ToTensor(), transforms.Normalize(mean, std)]
     if train:
         # Mild augmentation: dish photos vary in framing, orientation and lighting.
+        jitter = a["color_jitter"]
         return transforms.Compose(
             [
-                transforms.RandomResizedCrop(image_size, scale=(0.6, 1.0)),
+                transforms.RandomResizedCrop(image_size, scale=(a["crop_scale_min"], 1.0)),
                 transforms.RandomHorizontalFlip(),
-                transforms.ColorJitter(0.2, 0.2, 0.2),
+                transforms.ColorJitter(jitter, jitter, jitter),
                 *normalize,
             ]
         )
     return transforms.Compose(
         [
-            transforms.Resize(int(image_size * 1.14)),  # 256 for 224: standard ImageNet eval
+            # Resize slightly larger then center-crop (256 -> 224): the standard ImageNet eval.
+            transforms.Resize(int(image_size * a["eval_resize_ratio"])),
             transforms.CenterCrop(image_size),
             *normalize,
         ]
@@ -80,19 +91,19 @@ def make_loaders(
     t = cfg["train"]
     image_dir = resolve(cfg["data"]["root"]) / FOOD101_DIR / "images"
     generator = torch.Generator().manual_seed(cfg["seed"])
+    # Smoke runs are tiny: worker start-up on Windows costs more than it saves.
+    workers = cfg["smoke"]["num_workers"] if smoke else t["num_workers"]
     loaders = {}
     for name, ids in splits.items():
         train = name == "train"
-        ds = FoodSubset(
-            ids, classes, image_dir, build_transform(t["image_size"], t["mean"], t["std"], train)
-        )
+        transform = build_transform(t["image_size"], t["mean"], t["std"], train, t["augment"])
         loaders[name] = DataLoader(
-            ds,
+            FoodSubset(ids, classes, image_dir, transform),
             batch_size=t["batch_size"],
             shuffle=train,
-            num_workers=t["num_workers"],
+            num_workers=workers,
             worker_init_fn=seed_worker,
             generator=generator,
-            persistent_workers=t["num_workers"] > 0,
+            persistent_workers=workers > 0,
         )
     return loaders, classes

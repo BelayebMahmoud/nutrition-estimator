@@ -6,24 +6,17 @@ from PIL import Image
 
 from src.model import build_model
 from src.predict import Estimator
+from src.train import make_checkpoint
 
 
 @pytest.fixture
 def estimator(tmp_path, cfg) -> Estimator:
     classes = cfg["data"]["classes"]
     model = build_model(len(classes), cfg["model"]["trainable_blocks"], pretrained=False)
-    t = cfg["train"]
     path = tmp_path / "w.pt"
-    torch.save(
-        {
-            "state_dict": model.state_dict(),
-            "classes": classes,
-            "image_size": 64,
-            "mean": t["mean"],
-            "std": t["std"],
-        },
-        path,
-    )
+    # Same checkpoint builder as train.py, so a renamed key breaks this test, not the app.
+    small = {**cfg["train"], "image_size": 64}  # small images keep the test fast
+    torch.save(make_checkpoint(model, classes, small, epoch=1, val_acc=0.0), path)
     return Estimator(cfg, weights=path)
 
 

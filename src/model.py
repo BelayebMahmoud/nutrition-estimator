@@ -23,6 +23,20 @@ def build_model(num_classes: int, trainable_blocks: int = 1, pretrained: bool = 
     return model
 
 
+def set_train_mode(model: nn.Module, training: bool) -> None:
+    """Like model.train(training), but frozen blocks always stay in eval mode.
+
+    Freezing weights is not enough: in train mode, BatchNorm keeps updating its running
+    statistics and stochastic depth randomly drops blocks. Keeping frozen blocks in eval mode
+    makes them behave exactly as they will at inference time.
+    """
+    model.train(training)
+    if training:
+        for block in model.features:
+            if not any(p.requires_grad for p in block.parameters()):
+                block.eval()
+
+
 def param_groups(model: nn.Module, lr_head: float, lr_last_block: float) -> list[dict]:
     """Two learning rates: the new head learns fast, the pretrained block is only nudged."""
     head = [p for p in model.classifier.parameters() if p.requires_grad]

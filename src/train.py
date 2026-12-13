@@ -16,13 +16,13 @@ from torch import nn
 from src.config import load_config, resolve, seed_everything
 from src.dataset import make_loaders
 from src.evaluate import compute_metrics, predict_all, write_reports
-from src.model import build_model, param_groups
+from src.model import build_model, param_groups, set_train_mode
 
 
 def run_epoch(model, loader, criterion, device, optimizer=None) -> tuple[float, float]:
     """One pass over the loader; trains if an optimizer is given, otherwise only evaluates."""
     training = optimizer is not None
-    model.train(training)
+    set_train_mode(model, training)
     total_loss, correct, seen = 0.0, 0, 0
     with torch.set_grad_enabled(training):
         for images, labels in loader:
@@ -37,6 +37,21 @@ def run_epoch(model, loader, criterion, device, optimizer=None) -> tuple[float, 
             correct += (logits.argmax(1) == labels).sum().item()
             seen += len(labels)
     return total_loss / seen, correct / seen
+
+
+def make_checkpoint(
+    model: nn.Module, classes: list[str], train_cfg: dict, epoch: int, val_acc: float
+) -> dict:
+    """Everything predict.py needs to rebuild the model without reading the training config."""
+    return {
+        "state_dict": model.state_dict(),
+        "classes": classes,
+        "image_size": train_cfg["image_size"],
+        "mean": train_cfg["mean"],
+        "std": train_cfg["std"],
+        "epoch": epoch,
+        "val_acc": val_acc,
+    }
 
 
 def main() -> None:
@@ -88,18 +103,7 @@ def main() -> None:
         # Model selection uses validation only; the test set stays untouched until the end.
         if va_acc > best_val:
             best_val = va_acc
-            torch.save(
-                {
-                    "state_dict": model.state_dict(),
-                    "classes": classes,
-                    "image_size": t["image_size"],
-                    "mean": t["mean"],
-                    "std": t["std"],
-                    "epoch": epoch,
-                    "val_acc": va_acc,
-                },
-                weights_path,
-            )
+            torch.save(make_checkpoint(model, classes, t, epoch, va_acc), weights_path)
 
     checkpoint = torch.load(weights_path, map_location=device)
     model.load_state_dict(checkpoint["state_dict"])

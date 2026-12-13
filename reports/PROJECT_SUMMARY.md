@@ -1,80 +1,103 @@
 # AI-Powered Menu Nutrition Estimator: Project Summary
 
-*Status as of 13 Dec 2026: Phase 0 (Setup) complete. Phases 1-5 not started.*
+*Status as of 13 Dec 2026: all six phases are complete. The model is trained, the demo works, and the tests and lint pass. Every metric below comes from [`metrics.json`](metrics.json); every nutrition value comes from [`data/nutrition_table.csv`](../data/nutrition_table.csv) (USDA FoodData Central).*
 
-## 1. Project in one paragraph
+## 1. The project in one paragraph
 
-A user uploads a photo of a dish. A fine-tuned **EfficientNet-B0** (transfer learning from ImageNet) classifies it into one of 20-25 **Food-101** classes. The predicted class looks up calories, protein, carbs and fat per 100 g in a **USDA-sourced** table. A **portion factor** (small 0.7×, medium 1.0×, large 1.5×) from an OpenCV GrabCut plate-fill heuristic, with a manual override, scales those values. A **Streamlit** app shows the dish, confidence, top-3 alternatives and a nutrition card, and says "not sure" when confidence is low.
+A user uploads a photo of a dish. A fine-tuned **EfficientNet-B0** (transfer learning from ImageNet) classifies it into one of **22 Food-101 classes**. The class looks up calories, protein, carbs and fat per 100 g in a **USDA FNDDS** table. A **portion factor** scales those values: small ×0.7, medium ×1.0 (the USDA typical serving), large ×1.5. The factor comes from an OpenCV **GrabCut** plate-fill heuristic, and the user can override it. A **Streamlit** app shows the dish, the confidence, the top-3 alternatives and a nutrition card. When confidence is below 50% it says **"not sure"** and asks the user to pick from the top-3.
 
-**Business case.** Food delivery platforms and diet-tracking apps need nutrition labels. The success metric is **top-3 accuracy**: the share of dishes whose auto-filled label needs no manual correction.
+**Business case.** Food delivery platforms and diet apps need nutrition labels for menu photos. The success metric is **top-3 accuracy**: the share of dishes where the right label is at most one click away, so no manual typing is needed.
 
-## 2. Project management approach
+## 2. Headline results (held-out test set: 2,200 images, 100 per class)
 
-| Principle | How it is applied |
+| Metric | Result |
 | --- | --- |
-| Fixed budget | 18h planned in 6 phases, 20h hard cap, 2h buffer. Actual hours are logged in `reports/time_log.md`. |
-| Phase gates | Each phase starts with a plan of at most 10 lines that must be approved, and ends with tests, lint, a README checklist update, logged hours, a reviewed diff and a commit. |
-| Quality gates | Phase 2 cannot start until the `data-checker` passes (no train/test leakage). Phase 5 cannot start until the demo works on 5 unseen photos. |
-| Risk-first ordering | Leakage and nutrition-sourcing errors are caught in Phase 1, where they are cheap to fix, not in the report. |
-| Honesty rules | Metrics come only from `reports/metrics.json`. Nutrition values come only from USDA FoodData Central; unverified values are marked TODO. |
-| Division of labour | The AI assistant (Claude Code) writes and tests code on CPU. The student runs GPU training on Colab, reviews every diff and makes the model and business decisions. |
+| **Top-3 accuracy (business metric)** | **96.8%** |
+| Top-1 accuracy | **88.9%** |
+| Best validation top-1 (model selection) | 85.1% (epoch 7 of 8) |
+| Training time | 62.7 min on a laptop CPU (no GPU) |
 
-### Phase plan
+The planning targets were top-1 ≥ 75% and top-3 ≥ 90%. Both are exceeded.
 
-| # | Phase | Hours | Deliverable | Acceptance check | Status |
-| --- | --- | --- | --- | --- | --- |
-| 0 | Setup | 1 | Repo, config, AI tooling, skeleton | `pytest` and `ruff` pass | **Done** |
-| 1 | Data and nutrition table | 4 | `src/dataset.py`, `nutrition_table.csv` | Every class has a sourced row; splits are disjoint | Next |
-| 2 | Model and training | 3 + 3 GPU | `models/best.pt`, `metrics.json`, curves | CPU smoke run passes; target top-1 ≥ 75%, top-3 ≥ 90% | |
-| 3 | Portion and prediction | 2 | `estimate(image) -> dict` | Returns scaled nutrition; "not sure" when confidence is low | |
-| 4 | Streamlit demo | 3 | `app.py` | Works on 5 unseen photos | |
-| 5 | Evaluation and report | 2 | Report, slides | Every number traces to `metrics.json` | |
+Test accuracy is a little higher than validation accuracy. That is expected: the validation set has 50 images per class and the test set has 100, and the two come from different official Food-101 lists. The test set was used once, after the model was chosen.
 
-The accuracy targets are planning estimates, not results. They will be replaced by measured figures.
+## 3. Pipeline and design decisions
 
-## 3. Phase 0: what was done and why
-
-| Deliverable | Purpose |
-| --- | --- |
-| `config.yaml` | Single source of truth for seed, class list, image size 224, batch size 32, epochs, learning rates (1e-3 head, 1e-4 last block), smoke settings, confidence threshold and portion factors. There are no magic numbers in code, so every experiment can be reproduced. |
-| `requirements.txt` | Pinned versions, so the local CPU environment and Colab install the same libraries. |
-| `pyproject.toml` | Ruff (lint and format) and pytest settings. |
-| `.gitignore` | Keeps raw images, weights (`*.pt`), the virtual environment and secrets out of Git. |
-| `CLAUDE.md` | Project memory for the AI assistant: goal, commands, conventions and rules such as "never invent metrics". |
-| `.claude/settings.json` | Lets safe commands (python, pytest, ruff, git add/commit) run without prompting. Blocks destructive commands, force-push and reading secrets. Auto-formats code after every edit. `git push` always asks first. |
-| 3 skills | `train-eval`, `nutrition-table` and `report-writer`: standard procedures the assistant follows for training, nutrition data and report writing. |
-| 2 subagents | `code-reviewer` looks for bugs, leakage, unseeded randomness and hardcoded paths. `data-checker` is the gate before training. |
-| 3 commands | `/phase-done`, `/review` and `/colab-handoff` turn the repeated phase rituals into single commands. |
-| `src/`, `tests/`, `README.md`, `reports/time_log.md` | Code skeleton, smoke tests, setup guide with a progress checklist, and the hours log. |
-
-### Key technical decisions
-
-1. **Python 3.12 instead of 3.10/3.11.** The machine's default Python is 3.15, which PyTorch doesn't support yet. 3.12 is installed and close to what Colab runs, so local and GPU environments behave the same.
-2. **Native Windows support.** Commands are documented for PowerShell, and permission rules cover both Bash and PowerShell.
-3. **Transfer learning, not training from scratch.** About 250 images per class is far too little to train a CNN from scratch. Freezing the early layers keeps the general visual features learned on ImageNet and trains only the parts specific to food.
-4. **CPU smoke mode** (2 classes, 20 images each, 1 epoch). It proves the whole pipeline works on a laptop in minutes, so the single GPU session isn't wasted on a bug.
-5. **Leakage prevention by design.** Splits are disjoint and checked by a test, the best model is picked on the validation set, and the test set is used once.
-
-## 4. Verification results (Phase 0)
-
-All checks were run on 13 Dec 2026 in the project's `.venv` (Python 3.12.10, CPU only).
-
-| Check | Command | Result |
+| Stage | What we did | Why |
 | --- | --- | --- |
-| Unit tests | `pytest -q` | **2 passed** (package imports; `config.yaml` has all required sections) |
-| Lint | `ruff check .` | **All checks passed** |
-| Formatting | `ruff format --check .` | **Already formatted** |
-| Deep learning stack | `import torch, torchvision` | torch 2.15.0+cpu, torchvision 0.29.2, CUDA not available (expected: no GPU locally) |
-| Model builds | `efficientnet_b0()` | Builds on CPU, **5,288,548 parameters** |
-| Auto-format hook | Edit a file with bad formatting | The hook reformatted `HOOK_PROBE=[1,2]` to `HOOK_PROBE = [1, 2]` automatically |
-| Settings file | Parse `.claude/settings.json` | Valid JSON; hook command loaded |
+| Classes | 22 visually distinct dishes, for example pizza, sushi, ramen, falafel and ice cream (full list in `config.yaml`) | Fits the 20–25 class scope. Each class has a clear USDA match. |
+| Data | 250 train / 50 val / 100 test images per class, sampled with seed 42 from the Hugging Face mirror of Food-101 | Train and val come from the official train list, test from the official test list, so they are disjoint by design. Downloading the subset took about 5 minutes; the full 5 GB archive would have taken more than 2 hours. |
+| Leakage check | SHA-1 content hash over every image. **3 byte-identical duplicates** were found and replaced, one of them shared between train and test. | Food-101 stores some identical photos under different names. A file-name check cannot see this. The `data-checker` gate found it. |
+| Model | EfficientNet-B0 with ImageNet weights. The first 7 stages are frozen; the last 2 stages and a new 22-class head are trained. | About 250 images per class is too few to train a CNN from scratch. The early layers' edge and texture features transfer well to food photos. |
+| Optimisation | AdamW with two learning rates (head 1e-3, backbone 1e-4), cosine schedule, label smoothing 0.1, 8 epochs, batch size 32 | The new head learns fast, while the pretrained layers are only nudged. Label smoothing makes the model less over-confident, which keeps the "not sure" threshold meaningful. |
+| Frozen BatchNorm | Frozen stages are kept in **eval mode** during training (`set_train_mode`) | The code review found that freezing the weights alone still lets BatchNorm statistics drift. The fix was made and tested before the final training run. |
+| Augmentation | Random resized crop (60–100% of the area), horizontal flip, colour jitter 0.2; evaluation uses resize to 256 and a centre crop of 224 | Restaurant photos vary in framing and lighting. |
+| Nutrition | Per 100 g and typical portion from **USDA FNDDS 2024-10-31**, one FDC ID per class. Every row cites its source. | Checked by a test and by an Atwater check: 4·protein + 4·carbs + 9·fat ≈ kcal for all 22 rows. |
+| Portion | GrabCut on a centred rectangle estimates how much of the photo is food: < 30% is small, > 55% is large. The user can always override it. | Simple and explainable. Single photos have no depth, so the manual override is the reliable path. |
 
-**Acceptance criterion for Phase 0** ("`pytest -q` runs and `ruff` passes"): **met.**
+## 4. Analysis of the results
 
-The first Git commit is pending the student's git identity and approval of the diff.
+**Learning curves** ([`training_curves.png`](training_curves.png)). Validation accuracy rises quickly (79.4% after epoch 1) and levels off around 84–85% from epoch 4. Training accuracy keeps rising to 94.3%. This is **mild overfitting**: the gap is about 10 points and validation loss is flat, not rising. More epochs would not help; more data or stronger augmentation would. The best epoch is picked on validation (epoch 7), so the flat tail costs nothing.
 
-## 5. Next steps
+**Per-class recall** (test set):
 
-1. **Phase 1.** Choose 20-25 visually distinct Food-101 classes. Write the subset script and a dataset with stratified train/val/test splits plus a leakage test. Build `nutrition_table.csv` with USDA FoodData Central sources. Run `data-checker`.
-2. **Before Phase 2.** Create the GitHub repo (private) so Colab can clone it.
-3. **Budget watch.** The Food-101 download is about 5 GB, so it should run once, in the background, during Phase 1.
+| Best | Recall | Worst | Recall |
+| --- | --- | --- | --- |
+| spaghetti bolognese | 0.98 | falafel | 0.77 |
+| french fries | 0.98 | hummus | 0.78 |
+| dumplings | 0.96 | tacos | 0.80 |
+| pizza, ramen, guacamole | 0.95 | omelette | 0.81 |
+
+**Most confused pairs** ([`confusion_matrix.png`](confusion_matrix.png)):
+
+| True dish | Predicted as | Count (of 100) | Likely reason |
+| --- | --- | --- | --- |
+| falafel | hamburger | 6 | Falafel is often served in a bun or pita with salad |
+| sushi | grilled salmon | 5 | Salmon nigiri and sashimi are salmon |
+| chicken curry | pizza | 5 | Red-orange sauce with toppings |
+| ice cream | waffles | 5 | Ice cream is often served on waffles |
+| ice cream | donuts | 5 | Round, glazed desserts |
+
+These errors are understandable, and the right dish is usually the second guess. That is why top-3 (96.8%) is much higher than top-1 (88.9%), and why the app's "pick from top-3" design fits the business case.
+
+## 5. Demo check
+
+- **CLI:** `python -m src.predict <photo>` was run on 4 held-out test photos (pizza, ramen, french fries, ice cream). Pizza, french fries and ice cream were classified correctly with 70–82% confidence. The hard ramen photo got 38% confidence, so the app correctly answered **"not sure"**, with ramen as its second guess.
+- **Streamlit app:** we uploaded the ramen photo in the browser. The app showed the "not sure" warning and no nutrition until a dish was picked. After picking ramen, it showed a medium serving (GrabCut: food fills 39% of the photo) of **~245 g: 311 kcal**, 17.5 g protein, 34.2 g carbs, 11.2 g fat, with the USDA source cited. That matches 127 kcal/100 g × 2.45.
+- **Limitation:** the plan asked for 5 of the student's own photos. Held-out test-set photos, never seen in training, were used as a stand-in. Testing with real restaurant photos is recommended before the presentation.
+
+## 6. Quality assurance
+
+| Check | Result |
+| --- | --- |
+| `pytest -q` | **37 tests pass**: disjoint splits, no duplicate images, balanced classes, nutrition sourcing, model freezing, frozen BatchNorm, checkpoint round-trip, metrics, portion, and the full prediction pipeline with the low-confidence path |
+| `ruff check .` and `ruff format --check .` | Clean |
+| `data-checker` subagent (pre-training gate) | First run **FAIL** (3 duplicates). After the content-hash fix: **PASS** |
+| `code-reviewer` subagent | No critical issues. Fixed: frozen BatchNorm drift, EXIF rotation of phone photos, a pre-selected radio button that showed nutrition for an unconfirmed guess, GrabCut running when the portion is set manually, hard-coded augmentation values moved into `config.yaml`, and a checkpoint format shared between training and the app |
+| Reproducibility | One seed (42) for Python, NumPy, PyTorch and the DataLoader workers. Every hyperparameter is in `config.yaml`, and its hash is stored in `metrics.json`. |
+
+## 7. Limitations and honest caveats
+
+1. **Nutrition is a dish average**, not a measurement of the plate in the photo. Recipes vary, for example how much oil or cheese is used.
+2. **Some USDA "typical portions" are one piece**: falafel (28 g, one ball), chicken wings (70 g), dumplings (75 g). The app says that "medium = USDA typical serving". A plate of 5 falafel is underestimated unless the user picks "large".
+3. **Caesar salad uses the USDA entry without dressing** (77 kcal/100 g), so a dressed salad is underestimated.
+4. **The portion heuristic is coarse.** One photo has no depth or scale reference, and GrabCut can mistake a busy background for food. That is why manual override is always available.
+5. **Closed set of 22 dishes.** A dish outside the list is forced into one of the 22 classes. A low confidence score and the "not sure" message are the only protection.
+6. **Duplicate check is exact-match only.** Near-duplicates, such as the same photo resized, are not detected. Perceptual hashing would be the next step.
+7. **Food-101 is web photos**, which are often well lit and centred. Real menu or phone photos may score lower.
+
+## 8. Project management
+
+| Principle | How it was applied |
+| --- | --- |
+| Fixed budget | 18 h planned in 6 phases with a 20 h hard cap. Actual hours per phase: [`time_log.md`](time_log.md) (filled in by the student). |
+| Quality gates | Training was blocked until `data-checker` passed. It caught a real leakage problem, which was fixed before any training. |
+| Risk-first | The data and nutrition sourcing were done first, where errors are cheap. A CPU smoke run (2 classes, about 10 s) proved the whole pipeline before the 1-hour training. |
+| Re-planning | The full Food-101 download was too slow (>2 h), so we switched to a subset download (5 min). Local CPU training (about 1 h) replaced the planned Colab GPU session; Colab stays an option in `notebooks/train_colab.ipynb`. |
+| Honesty rules | Metrics come only from `metrics.json`. Nutrition comes only from USDA with an FDC ID per row. A missing value is shown as TODO, never guessed. |
+
+## 9. How to reproduce
+
+See the [README](../README.md). In short: create the environment, run `python -m src.download --list`, `python -m src.subset`, `python -m src.download --images`, then `python -m src.train`, then `streamlit run app.py`.
+
+**USDA source:** FoodData Central, FNDDS 2024-10-31 bulk CSV (fdc.nal.usda.gov/download-datasets).
